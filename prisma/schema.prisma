@@ -1,0 +1,70 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Tenant {
+  id       Int      @id @default(autoincrement())
+  name     String
+  plan     Plan     @default(FREE)
+  users    User[]
+  materials Material[]
+  transactions Transaction[]
+  createdAt DateTime @default(now())
+}
+
+model User {
+  id        Int     @id @default(autoincrement())
+  tenantId  Int
+  tenant    Tenant  @relation(fields: [tenantId], references: [id])
+  email     String  @unique
+  name      String
+  role      Role    @default(USER)
+  createdAt DateTime @default(now())
+}
+
+model Material {
+  id           Int       @id @default(autoincrement())
+  tenantId     Int
+  tenant       Tenant    @relation(fields: [tenantId], references: [id])
+  name         String
+  unit         String
+  currentStock Float     @default(0)
+  deletedAt    DateTime?
+  transactions Transaction[]
+  createdAt    DateTime  @default(now())
+
+  @@index([tenantId])
+}
+
+model Transaction {
+  id         Int      @id @default(autoincrement())
+  tenantId   Int
+  tenant     Tenant   @relation(fields: [tenantId], references: [id])
+  materialId Int
+  material   Material @relation(fields: [materialId], references: [id])
+  type       TxType
+  quantity   Float
+  createdAt  DateTime @default(now())
+
+  @@index([tenantId])
+}
+
+enum Plan {
+  FREE
+  PRO
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+enum TxType {
+  IN
+  OUT
+}
